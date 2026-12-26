@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"wisata-facility-matcher/internal/matcher"
@@ -33,6 +34,31 @@ const (
 // berulang kali dalam satu sampel lalu dirata-rata per panggilan,
 // supaya resolusi timer tidak mendominasi hasil.
 const minSampleTime = 2 * time.Millisecond
+
+// maxCallsPerSample membatasi jumlah panggilan dalam satu sampel.
+const maxCallsPerSample = 1_000_000
+
+// timerResolution adalah selang waktu terkecil yang bisa dibedakan time.Now
+// di perangkat ini. Di Linux biasanya di bawah 1 µs, tetapi di Windows bisa
+// ratusan mikrodetik, sehingga panggilan yang sangat cepat terbaca 0.
+var timerResolution = sync.OnceValue(func() time.Duration {
+	best := time.Hour
+	for k := 0; k < 50; k++ {
+		a := time.Now()
+		b := time.Now()
+		for b.Sub(a) <= 0 {
+			b = time.Now()
+		}
+		best = min(best, b.Sub(a))
+	}
+	return best
+})
+
+// targetSampleTime adalah lama minimal satu sampel: paling sedikit
+// minSampleTime dan 20 kali resolusi timer (galat pembulatan di bawah 5%).
+func targetSampleTime() time.Duration {
+	return max(minSampleTime, 20*timerResolution())
+}
 
 // Config adalah pengaturan satu sesi benchmark.
 type Config struct {
@@ -241,22 +267,30 @@ func measureSize(c Config, text, pattern []rune) Measurement {
 
 // calibrate menjalankan fungsi untuk pemanasan dan verifikasi hasil,
 // lalu menentukan berapa kali fungsi perlu dipanggil per sampel.
+//
+// Jumlah panggilan dinaikkan bertahap sampai satu sampel benar-benar
+// memakan waktu targetSampleTime. Menebak dari satu panggilan saja tidak
+// aman: di Windows panggilan beberapa mikrodetik terbaca 0, sehingga
+// tebakan melonjak ke batas maksimum dan benchmark berjalan bermenit-menit.
 func calibrate(f matcher.Func, text, pattern []rune) (matcher.Result, int) {
 	res := f(text, pattern) // pemanasan: panggilan pertama sering lebih lambat
-	t0 := time.Now()
-	f(text, pattern)
-	d := time.Since(t0)
-	if d >= minSampleTime {
-		return res, 1
+	target := targetSampleTime()
+	calls := 1
+	for {
+		t0 := time.Now()
+		for i := 0; i < calls; i++ {
+			sink += f(text, pattern).Comparisons
+		}
+		d := time.Since(t0)
+		if d >= target || calls >= maxCallsPerSample {
+			return res, calls
+		}
+		next := calls * 2
+		if d > 0 { // waktu sudah terbaca: lompat ke perkiraan jumlah yang cukup
+			next = max(next, int(float64(calls)*float64(target)/float64(d)*1.2))
+		}
+		calls = min(next, maxCallsPerSample)
 	}
-	if d <= 0 {
-		d = time.Nanosecond
-	}
-	calls := int(minSampleTime/d) + 1
-	if calls > 1_000_000 {
-		calls = 1_000_000
-	}
-	return res, calls
 }
 
 var sink int64 // mencegah compiler membuang pemanggilan fungsi
