@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wisata Facility Matcher · Naive String Matching</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- Ikon dipakai ulang lewat <use href="#i-..."> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11.5h13V9"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+      <symbol id="i-type" viewBox="0 0 24 24"><path d="M4.5 7V4.5h15V7"/><path d="M12 4.5v15"/><path d="M9 19.5h6"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="m7.5 15 3.5-4 3 2.5 5-6.5"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5 13.9 9l5.6 2-5.6 2L12 18.5 10.1 13l-5.6-2 5.6-2z"/></symbol>
+      <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m8.5 6.5-5.5 5.5 5.5 5.5"/><path d="m15.5 6.5 5.5 5.5-5.5 5.5"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10.5 5 5 5-5"/><path d="M4.5 19.5h15"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0c0 5.4 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="stage">
+    <div class="stage-grid" aria-hidden="true"></div>
+    <div class="stage-glow" aria-hidden="true"></div>
+
+    <!-- ================= NAVIGASI ATAS ================= -->
+    <header class="topbar">
+      <a class="brand" href="#" data-goto="home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" class="fill"/></svg>
+        </span>
+        <span class="brand-name">Wisata Facility Matcher</span>
+      </a>
+      <nav class="topnav" aria-label="Menu utama">
+        <button class="tab active" data-tab="home">Beranda</button>
+        <button class="tab" data-tab="search">Cari Fasilitas</button>
+        <button class="tab" data-tab="manual">Mode Manual</button>
+        <button class="tab" data-tab="bench">Running Time</button>
+      </nav>
+      <div class="topbar-end">
+        <a class="topbar-link" href="https://www.kaggle.com/datasets/aprabowo/indonesia-tourism-destination" target="_blank" rel="noopener">Dataset</a>
+        <button class="btn btn-violet btn-sm" data-goto="search">Coba sekarang</button>
+      </div>
+    </header>
+
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <button class="announce" data-goto="bench">
+        <span class="announce-tag">Baru</span>
+        Iteratif vs rekursif, diukur berdampingan
+        <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </button>
+      <!-- Huruf judul dipecah oleh JS menjadi huruf-huruf yang bergerak; aria-label menjaga teksnya tetap terbaca. -->
+      <h1 class="hero-title" id="hero-title" aria-label="Temukan fasilitas wisata, huruf demi huruf.">
+        <span class="title-inner">
+          <span class="line line-1" data-split>Temukan fasilitas wisata,</span>
+          <span class="line hero-accent" data-split>huruf demi huruf.</span>
+        </span>
+      </h1>
+      <p class="hero-sub">
+        Kata fasilitas seperti <span class="rotator" id="rotator"><span class="rot-word is-in">parkir</span></span> dicari di
+        <span data-format-number="{{.TotalPlaces}}">{{.TotalPlaces}}</span> deskripsi destinasi dari
+        {{.TotalCities}} kota dengan Naive String Matching, lalu running time versi iteratif dan rekursifnya dibandingkan.
+      </p>
+      <div class="hero-actions">
+        <button class="btn btn-dark" data-goto="home">
+          Lihat ringkasan <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+        </button>
+        <button class="btn btn-violet" data-goto="search">Mulai cari fasilitas</button>
+      </div>
+      <!-- Peragaan 3D: pola digeser satu posisi demi satu posisi di atas teks -->
+      <figure class="m3d">
+        <div class="m3d-scene" aria-hidden="true">
+          <div class="m3d-stage">
+            <div class="m3d-text" id="m3d-text"></div>
+            <div class="m3d-pattern" id="m3d-pattern"></div>
+          </div>
+        </div>
+        <figcaption class="m3d-caption">
+          <span class="m3d-legend"><i class="ok"></i>cocok</span>
+          <span class="m3d-legend"><i class="bad"></i>berbeda</span>
+          <span class="m3d-legend"><i class="found"></i>ditemukan</span>
+          <span class="m3d-step mono" id="m3d-step">i = 0</span>
+        </figcaption>
+      </figure>
+
+      <ul class="hero-proof">
+        <li><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> Dataset Kaggle · tourism_with_id.csv</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg> Go standard library</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> Kompleksitas O(n·m)</li>
+      </ul>
+    </section>
+
+    <!-- ================= JENDELA APLIKASI ================= -->
+    <div class="window-wrap" id="app">
+      <div class="window-3d">
+      <div class="float-card float-left" aria-hidden="true">
+        <span class="float-icon green"><svg class="ico"><use href="#i-database"/></svg></span>
+        <div>
+          <strong>Dataset dimuat</strong>
+          <span><span data-format-number="{{.TotalChars}}">{{.TotalChars}}</span> karakter · {{.TotalCategories}} kategori</span>
+        </div>
+      </div>
+      <div class="float-card float-right" aria-hidden="true">
+        <span class="float-icon violet"><svg class="ico"><use href="#i-sparkle"/></svg></span>
+        <div>
+          <strong>Catatan</strong>
+          <span>Rekursif memakai O(n) call stack <svg class="ico tiny"><use href="#i-arrow"/></svg> iteratif O(1)</span>
+        </div>
+      </div>
+
+      <div class="window">
+        <div class="window-bar">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="url">
+            <svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>
+            <span id="window-url">localhost:8080</span>
+          </div>
+        </div>
+
+        <div class="window-body">
+          <aside class="side">
+            <nav class="side-nav" aria-label="Menu aplikasi">
+              <button class="tab active" data-tab="home"><svg class="ico"><use href="#i-home"/></svg>Ringkasan</button>
+              <button class="tab" data-tab="search"><svg class="ico"><use href="#i-search"/></svg>Cari Fasilitas</button>
+              <button class="tab" data-tab="manual"><svg class="ico"><use href="#i-type"/></svg>Mode Manual</button>
+              <button class="tab" data-tab="bench"><svg class="ico"><use href="#i-chart"/></svg>Running Time</button>
+            </nav>
+            <div class="side-section">
+              <span class="side-label">Kota di dataset</span>
+              <ul class="side-list">
+                {{range .Cities}}<li><svg class="ico"><use href="#i-pin"/></svg>{{.}}</li>{{end}}
+              </ul>
+            </div>
+            <div class="side-foot">
+              <span>Topik 115 · IF-49-12</span>
+              <span>Analisis Kompleksitas Algoritma</span>
+            </div>
+          </aside>
+
+          <main class="pane">
+            <div class="pane-head">
+              <div>
+                <span class="eyebrow" id="today"></span>
+                <h2 id="pane-title">Ringkasan dataset</h2>
+              </div>
+              <span class="status"><i></i><span data-format-number="{{.TotalPlaces}}">{{.TotalPlaces}}</span> destinasi siap dicari</span>
+            </div>
+
+            <!-- ================= RINGKASAN ================= -->
+            <section id="tab-home" class="tab-panel active" data-title="Ringkasan dataset" data-path="">
+              <div class="kpis">
+                <div class="kpi kpi-accent" data-tilt>
+                  <div class="kpi-top"><span>Destinasi wisata</span><span class="pill">{{.TotalCities}} kota</span></div>
+                  <div class="kpi-value" data-format-number="{{.TotalPlaces}}">{{.TotalPlaces}}</div>
+                  <div class="kpi-foot">rata-rata {{.AvgChars}} karakter per deskripsi</div>
+                </div>
+                <div class="kpi" data-tilt>
+                  <div class="kpi-top"><span>Kota</span></div>
+                  <div class="kpi-value">{{.TotalCities}}</div>
+                </div>
+                <div class="kpi" data-tilt>
+                  <div class="kpi-top"><span>Kategori</span></div>
+                  <div class="kpi-value">{{.TotalCategories}}</div>
+                </div>
+                <div class="kpi" data-tilt>
+                  <div class="kpi-top"><span>Karakter deskripsi</span><span class="pill pill-green">teks T</span></div>
+                  <div class="kpi-value" data-format-number="{{.TotalChars}}">{{.TotalChars}}</div>
+                </div>
+              </div>
+
+              <div class="grid grid-wide">
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h3>Kompleksitas waktu</h3>
+                      <p class="card-sub">n = panjang teks, m = panjang pola</p>
+                    </div>
+                    <div class="legend">
+                      <span class="legend-item"><i class="line iter"></i>Iteratif</span>
+                      <span class="legend-item"><i class="line rec"></i>Rekursif</span>
+                    </div>
+                  </div>
+                  <div class="table-scroll plain">
+                  <table class="table">
+                    <thead><tr><th>Aspek</th><th>Iteratif</th><th>Rekursif</th></tr></thead>
+                    <tbody>
+                      <tr><td>Kasus terbaik</td><td class="mono">Θ(n − m + 1)</td><td class="mono">Θ(n − m + 1)</td></tr>
+                      <tr><td>Kasus terburuk</td><td class="mono">Θ((n − m + 1)·m)</td><td class="mono">Θ((n − m + 1)·m)</td></tr>
+                      <tr><td>Kelas</td><td class="mono strong">O(n·m)</td><td class="mono strong">O(n·m)</td></tr>
+                      <tr><td>Memori tambahan</td><td class="mono">O(1)</td><td class="mono">O(n) call stack</td></tr>
+                    </tbody>
+                  </table>
+                  </div>
+                  <p class="card-note">Kedua versi melakukan jumlah perbandingan karakter yang sama. Selisih waktunya berasal dari biaya pemanggilan fungsi rekursif.</p>
+                </div>
+
+                <div class="card">
+                  <div class="card-head"><h3>Destinasi per kota</h3></div>
+                  <div class="donut-row">
+                    <div class="donut">
+                      <svg viewBox="0 0 42 42" aria-hidden="true">
+                        <circle class="donut-track" cx="21" cy="21" r="15.9155"/>
+                        {{range $i, $c := .CityShares}}<circle class="donut-seg seg-{{$i}}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{$c.Dash}}" stroke-dashoffset="{{$c.Offset}}"/>{{end}}
+                      </svg>
+                      <div class="donut-center"><strong data-format-number="{{.TotalPlaces}}">{{.TotalPlaces}}</strong><span>destinasi</span></div>
+                    </div>
+                    <ul class="donut-legend">
+                      {{range $i, $c := .CityShares}}<li><i class="seg-{{$i}}"></i><span>{{$c.Name}}</span><b>{{$c.Count}}</b><em>{{$c.Percent}}</em></li>{{end}}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-2">
+                <div class="card">
+                  <div class="card-head"><h3>Cara kerja algoritma</h3></div>
+                  <ol class="steps">
+                    <li><b>1</b><span>Letakkan pola <code>P</code> (panjang <i>m</i>) di awal teks <code>T</code> (panjang <i>n</i>).</span></li>
+                    <li><b>2</b><span>Bandingkan karakter satu per satu dari kiri sampai ada yang berbeda atau seluruh pola cocok.</span></li>
+                    <li><b>3</b><span>Geser pola satu posisi ke kanan, lalu ulangi sampai posisi <i>n − m</i>.</span></li>
+                  </ol>
+                  <p class="card-note">Versi iteratif memakai dua perulangan. Versi rekursif mengganti kedua perulangan itu dengan fungsi yang memanggil dirinya sendiri.</p>
+                </div>
+                <div class="card">
+                  <div class="card-head"><h3>Sumber data</h3></div>
+                  <p class="card-text">
+                    Indonesia Tourism Destination Dataset (Kaggle, A_Prabowo / tim GetLoc), file
+                    <code>tourism_with_id.csv</code>, mencakup kota {{range $i, $c := .Cities}}{{if $i}}, {{end}}{{$c}}{{end}}.
+                  </p>
+                  <p class="card-note">Hasil pencarian menunjukkan <b>kemunculan kata</b>, bukan jaminan ketersediaan fasilitas.</p>
+                  <div class="card-actions">
+                    <button class="btn btn-violet btn-sm" data-goto="search">Cari fasilitas</button>
+                    <button class="btn btn-light btn-sm" data-goto="manual">Coba mode manual</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ================= CARI FASILITAS ================= -->
+            <section id="tab-search" class="tab-panel" data-title="Cari fasilitas di dataset" data-path="cari">
+              <div class="card">
+                <form id="search-form" class="form-grid">
+                  <label class="field span-2">
+                    <span>Kata fasilitas (pola P)</span>
+                    <span class="input-icon">
+                      <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+                      <input type="text" id="search-keyword" value="parkir" maxlength="100" required autocomplete="off">
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>Kota</span>
+                    <select id="search-city"><option value="">Semua kota</option></select>
+                  </label>
+                  <label class="field">
+                    <span>Kategori</span>
+                    <select id="search-category"><option value="">Semua kategori</option></select>
+                  </label>
+                  <fieldset class="field span-2">
+                    <legend>Metode</legend>
+                    <div class="segmented">
+                      <label><input type="radio" name="search-method" value="iterative"> Iteratif</label>
+                      <label><input type="radio" name="search-method" value="recursive"> Rekursif</label>
+                      <label><input type="radio" name="search-method" value="both" checked> Keduanya</label>
+                    </div>
+                  </fieldset>
+                  <label class="check span-2">
+                    <input type="checkbox" id="search-whole"><span>Hanya kata utuh (<i>parkiran</i> tidak dihitung untuk <i>parkir</i>)</span>
+                  </label>
+                  <div class="span-3 chips-row">
+                    <span class="chips-label">Contoh</span>
+                    <button type="button" class="chip" data-keyword="parkir">parkir</button>
+                    <button type="button" class="chip" data-keyword="hotel">hotel</button>
+                    <button type="button" class="chip" data-keyword="warung">warung</button>
+                    <button type="button" class="chip" data-keyword="camping">camping</button>
+                    <button type="button" class="chip" data-keyword="restoran">restoran</button>
+                    <button type="button" class="chip" data-keyword="toilet">toilet</button>
+                    <button type="button" class="chip" data-keyword="penginapan">penginapan</button>
+                  </div>
+                  <div class="actions">
+                    <button type="submit" class="btn btn-violet">Cari <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                  </div>
+                </form>
+                <div id="search-error" class="alert alert-error" hidden></div>
+              </div>
+
+              <div id="search-summary" class="summary" hidden></div>
+              <div id="search-results" class="results"></div>
+            </section>
+
+            <!-- ================= MODE MANUAL ================= -->
+            <section id="tab-manual" class="tab-panel" data-title="Mode manual" data-path="manual">
+              <div class="card">
+                <p class="card-note top">Masukkan teks dan pola sendiri. Untuk teks sampai 80 karakter, langkah pergeseran pola ikut ditampilkan.</p>
+                <form id="manual-form" class="form-grid">
+                  <label class="field span-4">
+                    <span>Teks (T)</span>
+                    <textarea id="manual-text" rows="3" maxlength="20000" required>tersedia area parkir dan penginapan murah</textarea>
+                  </label>
+                  <label class="field span-2">
+                    <span>Pola (P)</span>
+                    <input type="text" id="manual-pattern" value="parkir" maxlength="100" required autocomplete="off">
+                  </label>
+                  <fieldset class="field span-2">
+                    <legend>Metode</legend>
+                    <div class="segmented">
+                      <label><input type="radio" name="manual-method" value="iterative"> Iteratif</label>
+                      <label><input type="radio" name="manual-method" value="recursive"> Rekursif</label>
+                      <label><input type="radio" name="manual-method" value="both" checked> Keduanya</label>
+                    </div>
+                  </fieldset>
+                  <label class="check span-3">
+                    <input type="checkbox" id="manual-whole"> Hanya kata utuh
+                  </label>
+                  <div class="actions">
+                    <button type="submit" class="btn btn-violet">Jalankan <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                  </div>
+                </form>
+                <div id="manual-error" class="alert alert-error" hidden></div>
+              </div>
+
+              <div id="manual-output" hidden>
+                <div id="manual-summary" class="summary"></div>
+                <div class="card">
+                  <div class="card-head"><h3>Teks dengan kata yang ditemukan</h3></div>
+                  <div id="manual-highlight" class="highlight-box"></div>
+                </div>
+                <div class="card" id="trace-card" hidden>
+                  <div class="card-head">
+                    <h3>Langkah pergeseran pola</h3>
+                    <div class="legend">
+                      <span class="legend-item"><i class="box ok"></i>cocok</span>
+                      <span class="legend-item"><i class="box bad"></i>berbeda (berhenti)</span>
+                      <span class="legend-item"><i class="box skip"></i>tidak dibandingkan</span>
+                    </div>
+                  </div>
+                  <div id="trace" class="trace"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ================= RUNNING TIME ================= -->
+            <section id="tab-bench" class="tab-panel" data-title="Analisis running time" data-path="analisis">
+              <div class="card">
+                <form id="bench-form" class="form-grid">
+                  <label class="field span-2">
+                    <span>Skenario</span>
+                    <select id="bench-scenario">
+                      <option value="worst-fixed">Terburuk, m tetap (teks "aaa…a", pola "aa…ab")</option>
+                      <option value="worst-half">Terburuk, m = ⌊n/2⌋ (pengaruh m terlihat)</option>
+                      <option value="best">Terbaik (pola diawali huruf yang tidak ada di teks)</option>
+                      <option value="real">Data nyata (potongan deskripsi dataset)</option>
+                    </select>
+                  </label>
+                  <label class="field" id="bench-m-field">
+                    <span>Panjang pola m</span>
+                    <input type="number" id="bench-m" value="6" min="1" max="1000">
+                  </label>
+                  <label class="field" id="bench-pattern-field" hidden>
+                    <span>Kata yang dicari</span>
+                    <input type="text" id="bench-pattern" value="parkir" maxlength="100" autocomplete="off">
+                  </label>
+                  <label class="field">
+                    <span>Pengulangan (median)</span>
+                    <input type="number" id="bench-reps" value="10" min="1" max="30">
+                  </label>
+                  <label class="field span-4">
+                    <span>Ukuran input n (jumlah karakter teks, pisahkan dengan koma)</span>
+                    <input type="text" id="bench-sizes" class="mono" value="1, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000" autocomplete="off">
+                  </label>
+                  <div class="span-4 chips-row">
+                    <span class="chips-label">Preset</span>
+                    <button type="button" class="chip" data-sizes="1, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000">1 – 10.000</button>
+                    <button type="button" class="chip" data-sizes="1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000">kelipatan 1.000</button>
+                    <button type="button" class="chip" data-sizes="10, 100, 1000, 10000">kelipatan 10</button>
+                  </div>
+                  <fieldset class="field span-2">
+                    <legend>Metode</legend>
+                    <div class="segmented">
+                      <label><input type="radio" name="bench-method" value="iterative"> Iteratif</label>
+                      <label><input type="radio" name="bench-method" value="recursive"> Rekursif</label>
+                      <label><input type="radio" name="bench-method" value="both" checked> Keduanya</label>
+                    </div>
+                  </fieldset>
+                  <div class="span-2 actions">
+                    <button type="submit" class="btn btn-violet" id="bench-run">Jalankan benchmark <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                  </div>
+                </form>
+                <p id="bench-hint" class="card-note"></p>
+                <div id="bench-error" class="alert alert-error" hidden></div>
+                <div id="bench-loading" class="alert alert-info" hidden>Sedang mengukur… untuk skenario m = ⌊n/2⌋ dengan n besar bisa memakan beberapa detik.</div>
+              </div>
+
+              <div id="bench-output" hidden>
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h3>Grafik running time</h3>
+                      <p class="card-sub" id="chart-caption"></p>
+                    </div>
+                    <div class="chart-controls">
+                      <div class="legend" id="chart-legend"></div>
+                      <div class="segmented compact" role="radiogroup" aria-label="Tampilkan">
+                        <label><input type="radio" name="chart-metric" value="time" checked> Waktu</label>
+                        <label><input type="radio" name="chart-metric" value="ratio"> Rasio</label>
+                        <label><input type="radio" name="chart-metric" value="comparisons"> Perbandingan</label>
+                      </div>
+                      <label class="toggle"><input type="checkbox" id="chart-log"><span></span>Log</label>
+                    </div>
+                  </div>
+                  <div class="chart-wrap"><canvas id="bench-chart" aria-label="Grafik running time"></canvas></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Tabel perbandingan</h3>
+                    <button type="button" class="btn btn-light btn-sm" id="bench-download">
+                      <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Unduh CSV
+                    </button>
+                  </div>
+                  <div class="table-scroll">
+                    <table class="table" id="bench-table">
+                      <thead>
+                        <tr>
+                          <th class="num">n</th><th class="num">m</th><th class="num">Perbandingan</th>
+                          <th class="num">Iteratif (µs)</th><th class="num">Rekursif (µs)</th>
+                          <th class="num">Rekursif / Iteratif</th><th>Hasil sama</th>
+                        </tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                  <p id="bench-env" class="card-note"></p>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <span>Tugas Besar Analisis Kompleksitas Algoritma · Ganjil 2026/2027 · Topik 115 · IF-49-12</span>
+    </footer>
+  </div>
+
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
