@@ -370,20 +370,40 @@ function ratio(m) {
   return m.iterative_ns && m.recursive_ns ? m.recursive_ns / m.iterative_ns : null;
 }
 
+// Jumlah perbandingan menurut rumus pada skenario sintetis (teks "aaa…a"):
+//   terbaik  : huruf pertama pola selalu berbeda → 1 perbandingan per posisi → n − m + 1
+//   terburuk : m − 1 huruf cocok lalu huruf terakhir berbeda → m per posisi → (n − m + 1)·m
+// Skenario data nyata tidak punya rumus tunggal, hanya batas bawah dan atas.
+function theoreticalComparisons(scenario, n, m) {
+  if (m > n) return 0;
+  const shifts = n - m + 1;
+  if (scenario === "best") return shifts;
+  if (scenario === "worst-fixed" || scenario === "worst-half") return shifts * m;
+  return null;
+}
+
 function renderBenchmark(data) {
   $("#bench-output").hidden = false;
   if (data.truncated) showError($("#bench-error"), new Error(data.note));
 
   const tbody = $("#bench-table tbody");
   tbody.replaceChildren();
+  let hasShortText = false;
   for (const m of data.measurements) {
     const r = ratio(m);
     const same = m.results_match == null ? "–" : m.results_match ? "Ya" : "Tidak";
+    const theory = theoreticalComparisons(data.scenario, m.n, m.m);
+    const short = m.m > m.n;
+    hasShortText ||= short;
     tbody.append(
-      el("tr", {}, [
-        el("td", { class: "num", text: nf.format(m.n) }),
+      el("tr", short ? { class: "row-short", title: "n < m: pola lebih panjang daripada teks" } : {}, [
+        el("td", { class: "num", text: `${nf.format(m.n)}${short ? "*" : ""}` }),
         el("td", { class: "num", text: nf.format(m.m) }),
         el("td", { class: "num", text: nf.format(m.comparisons) }),
+        el("td", {
+          class: `num ${theory == null ? "" : theory === m.comparisons ? "tag-ok" : "tag-bad"}`,
+          text: theory == null ? "–" : nf.format(theory),
+        }),
         el("td", { class: "num", text: m.iterative_ns == null ? "–" : nf3.format(m.iterative_ns / 1e3) }),
         el("td", { class: "num", text: m.recursive_ns == null ? "–" : nf3.format(m.recursive_ns / 1e3) }),
         el("td", { class: "num", text: r == null ? "–" : `${nf2.format(r)}×` }),
@@ -391,6 +411,8 @@ function renderBenchmark(data) {
       ])
     );
   }
+  $("#bench-footnote").hidden = !hasShortText;
+  renderAnalysis(data);
 
   const env = data.environment;
   $("#bench-env").textContent =
@@ -399,6 +421,121 @@ function renderBenchmark(data) {
     "Waktu adalah rata-rata per panggilan fungsi; untuk n kecil fungsi dipanggil berulang kali dalam satu sampel.";
 
   drawChart();
+}
+
+// ---------- Analisis otomatis hasil benchmark ----------
+
+// Kemiringan garis regresi log(waktu) terhadap log(n). Jika waktu ∝ n^k,
+// kemiringannya ≈ k: 1 berarti linear, 2 berarti kuadratik.
+function growthExponent(points) {
+  const pts = points.filter((p) => p.x > 0 && p.y > 0).map((p) => ({ x: Math.log(p.x), y: Math.log(p.y) }));
+  if (pts.length < 2) return null;
+  const mx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+  const my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  let num = 0;
+  let den = 0;
+  for (const p of pts) {
+    num += (p.x - mx) * (p.y - my);
+    den += (p.x - mx) ** 2;
+  }
+  return den === 0 ? null : num / den;
+}
+
+function median(xs) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const k = s.length >> 1;
+  return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2;
+}
+
+function analysisItem(label, value, sub, cls = "") {
+  return el("div", { class: `item ${cls}` }, [
+    el("span", { class: "label", text: label }),
+    el("span", { class: "value", text: value }),
+    el("span", { class: "sub", text: sub }),
+  ]);
+}
+
+function renderAnalysis(data) {
+  const ms = data.measurements.filter((m) => m.m <= m.n);
+  const sc = data.scenario;
+  const expected = sc === "worst-half" ? 2 : 1;
+  const expectedText = expected === 2 ? "n² (kuadratik)" : "n (linear)";
+  const items = [];
+  const sentences = [];
+
+  // 1. Jumlah perbandingan dibandingkan dengan rumus teoretis.
+  if (sc === "real") {
+    const inside = ms.filter((m) => m.comparisons >= m.n - m.m + 1 && m.comparisons <= (m.n - m.m + 1) * m.m).length;
+    items.push(analysisItem("Perbandingan dalam batas teori", `${inside} / ${ms.length}`,
+      "ukuran di antara batas terbaik dan terburuk", inside === ms.length ? "ok" : "bad"));
+    const perShift = median(ms.map((m) => m.comparisons / (m.n - m.m + 1)));
+    if (perShift != null) {
+      sentences.push(`Pada data nyata, rata-rata hanya ${nf2.format(perShift)} perbandingan per posisi karena huruf pertama pola jarang langsung cocok, sehingga kinerjanya dekat ke kasus terbaik Θ(n − m + 1).`);
+    }
+  } else {
+    const exact = ms.filter((m) => theoreticalComparisons(sc, m.n, m.m) === m.comparisons).length;
+    const formula = sc === "best" ? "n − m + 1" : "(n − m + 1)·m";
+    items.push(analysisItem("Perbandingan sesuai rumus", `${exact} / ${ms.length}`,
+      `ukuran input tepat sama dengan ${formula}`, exact === ms.length ? "ok" : "bad"));
+    sentences.push(exact === ms.length
+      ? `Jumlah perbandingan karakter tepat sama dengan rumus ${formula} di semua ukuran input, jadi analisis kompleksitas teoretis terbukti pada data.`
+      : `Jumlah perbandingan karakter tidak selalu sama dengan rumus ${formula}; periksa kembali implementasinya.`);
+  }
+
+  // 2. Laju pertumbuhan waktu. Ukuran kecil diabaikan karena waktunya didominasi
+  //    biaya tetap (pemanggilan fungsi, timer), bukan biaya pencocokan.
+  const minN = ms.filter((m) => m.n >= 1000).length >= 3 ? 1000 : 100;
+  const big = ms.filter((m) => m.n >= minN);
+  const fitSet = big.length >= 3 ? big : ms;
+  const fitFrom = big.length >= 3 ? `n ≥ ${nf.format(minN)}` : "semua n";
+  const growth = {};
+  let allFit = true;
+  for (const [key, label] of [["iterative_ns", "Iteratif"], ["recursive_ns", "Rekursif"]]) {
+    const k = growthExponent(fitSet.filter((m) => m[key] != null).map((m) => ({ x: m.n, y: m[key] })));
+    if (k == null) continue;
+    growth[label] = k;
+    const fits = Math.abs(k - expected) <= 0.3;
+    allFit &&= fits;
+    items.push(analysisItem(`Pertumbuhan ${label.toLowerCase()}`, `≈ n^${nf2.format(k)}`,
+      `teori ${expectedText}, ${fits ? "sesuai" : "menyimpang"} (${fitFrom})`, `${label === "Iteratif" ? "iter" : "rec"} ${fits ? "" : "bad"}`));
+  }
+  const growthNames = Object.keys(growth);
+  if (growthNames.length) {
+    const parts = growthNames.map((g) => `${g.toLowerCase()} ≈ n^${nf2.format(growth[g])}`).join(" dan ");
+    const why = sc === "worst-half"
+      ? "Karena m = ⌊n/2⌋ ikut membesar, O(n·m) menjadi O(n²), sehingga waktunya tumbuh kuadratik."
+      : sc === "best"
+        ? "Pada kasus terbaik setiap posisi hanya butuh satu perbandingan, sehingga waktunya tumbuh linear Θ(n − m + 1)."
+        : "Karena m tetap, O(n·m) tumbuh linear terhadap n.";
+    const noise = allFit ? "" : " Selisih dari teori biasanya berasal dari noise pengukuran (cache CPU, aplikasi lain, resolusi timer); coba tambah jumlah pengulangan.";
+    sentences.push(`Laju pertumbuhan waktu dihitung dari kemiringan grafik log-log untuk ${fitFrom}: ${parts} (teori: ${expectedText}). ${why}${noise}`);
+  } else {
+    sentences.push("Tambahkan lebih banyak ukuran input agar laju pertumbuhan waktu bisa dihitung.");
+  }
+
+  // 3. Selisih rekursif terhadap iteratif.
+  const ratioSet = ms.filter((m) => m.n >= 100);
+  const r = median((ratioSet.length ? ratioSet : ms).map(ratio).filter((x) => x != null));
+  if (r != null) {
+    const slower = r >= 1;
+    items.push(analysisItem("Rekursif / iteratif", `${nf2.format(r)}×`,
+      `${slower ? "lebih lambat" : "lebih cepat"}, median untuk ${ratioSet.length ? "n ≥ 100" : "semua n"}`, "rec"));
+    sentences.push(slower
+      ? `Kedua metode berada di kelas kompleksitas yang sama, tetapi versi rekursif rata-rata ${nf2.format(r)}× lebih lambat karena setiap langkahnya berupa pemanggilan fungsi dan membutuhkan call stack O(n), sedangkan versi iteratif hanya memakai memori O(1).`
+      : `Kedua metode berada di kelas kompleksitas yang sama; pada pengukuran ini versi rekursif tidak lebih lambat (${nf2.format(r)}×), kemungkinan karena noise pengukuran.`);
+  }
+
+  // 4. Kebenaran hasil.
+  const checked = data.measurements.filter((m) => m.results_match != null);
+  if (checked.length) {
+    const same = checked.filter((m) => m.results_match).length;
+    items.push(analysisItem("Hasil kedua metode", same === checked.length ? "Identik" : "Berbeda",
+      `${same} dari ${checked.length} ukuran`, same === checked.length ? "ok" : "bad"));
+  }
+
+  $("#bench-analysis").replaceChildren(...items);
+  $("#bench-conclusion").textContent = sentences.join(" ");
 }
 
 const scenarioLabels = {
@@ -547,11 +684,12 @@ $("#chart-log").addEventListener("change", drawChart);
 
 $("#bench-download").addEventListener("click", () => {
   if (!lastReport) return;
-  const rows = [["scenario", "pattern", "n", "m", "comparisons", "iterative_ns", "recursive_ns", "ratio", "results_match"]];
+  const rows = [["scenario", "pattern", "n", "m", "comparisons", "theoretical_comparisons", "iterative_ns", "recursive_ns", "ratio", "results_match"]];
   for (const m of lastReport.measurements) {
     const r = ratio(m);
     rows.push([
       lastReport.scenario, lastReport.pattern || "", m.n, m.m, m.comparisons,
+      theoreticalComparisons(lastReport.scenario, m.n, m.m) ?? "",
       m.iterative_ns == null ? "" : m.iterative_ns.toFixed(1),
       m.recursive_ns == null ? "" : m.recursive_ns.toFixed(1),
       r == null ? "" : r.toFixed(3),

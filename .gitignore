@@ -2,3 +2,4 @@ results/*.csv
 /server
 /benchmark
 *.exe
+*.zip

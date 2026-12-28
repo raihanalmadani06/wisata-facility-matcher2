@@ -489,22 +489,31 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--violet-6
 /* =========================================================
    Hasil
    ========================================================= */
-.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.summary .item {
+.summary, .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.summary .item, .analysis .item {
   border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; background: var(--card);
 }
-.summary .item .label { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
-.summary .item .value {
+.summary .item .label, .analysis .item .label { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.summary .item .value, .analysis .item .value {
   display: block; margin-top: 4px;
   font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums; word-break: break-word;
 }
-.summary .item.iter .label::before,
-.summary .item.rec .label::before { content: ""; width: 14px; border-top: 2px solid var(--iterative); }
-.summary .item.rec .label::before { border-top: 2px dashed var(--recursive); }
-.summary .item.ok .value { color: var(--ok); }
-.summary .item.bad .value { color: var(--bad); }
+.summary .item.iter .label::before, .analysis .item.iter .label::before,
+.summary .item.rec .label::before, .analysis .item.rec .label::before { content: ""; width: 14px; border-top: 2px solid var(--iterative); }
+.summary .item.rec .label::before, .analysis .item.rec .label::before { border-top: 2px dashed var(--recursive); }
+.summary .item.ok .value, .analysis .item.ok .value { color: var(--ok); }
+.summary .item.bad .value, .analysis .item.bad .value { color: var(--bad); }
 .summary .item.wide .value { font-family: var(--mono); font-size: 14px; letter-spacing: 0; }
+.analysis { margin-bottom: 14px; }
+.analysis .item .value { font-size: 16px; }
+.analysis .item .sub { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.analysis-conclusion {
+  margin: 0; padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--violet-50); border: 1px solid var(--line-strong); border-left: 3px solid var(--iterative);
+  font-size: 13.5px; line-height: 1.7; color: var(--text-2);
+}
+.analysis-conclusion:empty { display: none; }
 
 .results { display: grid; gap: 12px; }
 .place { margin: 0; transition: border-color .15s; }
@@ -565,6 +574,8 @@ mark { background: var(--mark-bg); color: var(--mark-text); font-weight: 700; pa
 .chart-controls { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .tag-ok { color: var(--ok) !important; font-weight: 600; }
 .tag-bad { color: var(--bad) !important; font-weight: 600; }
+.table tr.row-short td { color: var(--muted); opacity: .7; }
+.table tr.row-short td.tag-ok { color: var(--muted) !important; font-weight: 400; }
 
 /* ---------- Kartu melayang di tepi jendela ---------- */
 .float-card {

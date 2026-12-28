@@ -417,6 +417,18 @@
                   <div class="chart-wrap"><canvas id="bench-chart" aria-label="Grafik running time"></canvas></div>
                 </div>
 
+                <!-- Diisi otomatis oleh app.js dari hasil pengukuran -->
+                <div class="card">
+                  <div class="card-head">
+                    <div>
+                      <h3>Analisis hasil pengukuran</h3>
+                      <p class="card-sub">Dihitung otomatis dari data pada tabel di bawah</p>
+                    </div>
+                  </div>
+                  <div id="bench-analysis" class="analysis"></div>
+                  <p id="bench-conclusion" class="analysis-conclusion"></p>
+                </div>
+
                 <div class="card">
                   <div class="card-head">
                     <h3>Tabel perbandingan</h3>
@@ -429,6 +441,7 @@
                       <thead>
                         <tr>
                           <th class="num">n</th><th class="num">m</th><th class="num">Perbandingan</th>
+                          <th class="num" title="Rumus: terbaik n − m + 1, terburuk (n − m + 1)·m">Teoretis</th>
                           <th class="num">Iteratif (µs)</th><th class="num">Rekursif (µs)</th>
                           <th class="num">Rekursif / Iteratif</th><th>Hasil sama</th>
                         </tr>
@@ -436,6 +449,10 @@
                       <tbody></tbody>
                     </table>
                   </div>
+                  <p id="bench-footnote" class="card-note" hidden>
+                    * n &lt; m: pola lebih panjang daripada teks, sehingga tidak ada posisi yang bisa diperiksa (0 perbandingan).
+                    Waktu yang tercatat hanya biaya memanggil fungsi, bukan biaya pencocokan.
+                  </p>
                   <p id="bench-env" class="card-note"></p>
                 </div>
               </div>

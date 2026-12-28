@@ -1,6 +1,6 @@
 # Wisata Facility Matcher
 
-Rancangan teknis dan panduan implementasi aplikasi web untuk mendeteksi kemunculan nama fasilitas (misalnya "parkir" atau "penginapan") pada deskripsi destinasi wisata Indonesia menggunakan **Naive String Matching**, sekaligus membandingkan versi **iteratif** dan **rekursif**.
+Aplikasi web untuk mendeteksi kemunculan nama fasilitas (misalnya "parkir" atau "penginapan") pada deskripsi destinasi wisata Indonesia menggunakan **Naive String Matching**, sekaligus membandingkan versi **iteratif** dan **rekursif**.
 
 | Informasi | Keterangan |
 |---|---|
@@ -11,7 +11,7 @@ Rancangan teknis dan panduan implementasi aplikasi web untuk mendeteksi kemuncul
 | Domain | Pariwisata |
 | Dataset | [Indonesia Tourism Destination (Kaggle)](https://www.kaggle.com/datasets/aprabowo/indonesia-tourism-destination) |
 
-> Website sudah diimplementasikan sesuai rancangan ini. Lihat **bagian 14** untuk cara menjalankannya.
+> Dokumen ini berisi desain dan cara kerja aplikasi. Lihat **bagian 14** untuk cara menjalankannya.
 
 ## Anggota
 
@@ -361,12 +361,21 @@ Validasi:
 
 | Tab | Isi |
 |---|---|
-| Beranda | Penjelasan singkat, statistik dataset, tabel kompleksitas |
+| Ringkasan | Statistik dataset, tabel kompleksitas, sebaran destinasi per kota, cara kerja, sumber data |
 | Cari Fasilitas | Kata fasilitas, filter kota dan kategori, pilihan metode, opsi kata utuh, daftar destinasi dengan highlight, waktu kedua metode |
 | Mode Manual | Teks dan pola sendiri, highlight, visualisasi langkah pergeseran pola |
-| Analisis Running Time | Skenario, ukuran input n, pengulangan, metode, grafik (waktu, rasio, atau jumlah perbandingan; skala linear atau log), tabel, unduh CSV |
+| Running Time | Skenario, ukuran input n, pengulangan, metode, grafik (waktu, rasio, atau jumlah perbandingan; skala linear atau log), analisis otomatis, tabel, unduh CSV |
 
 Grafik membedakan iteratif (garis ungu utuh) dan rekursif (garis hijau putus-putus), jadi kedua metode tetap bisa dibedakan walau dicetak hitam putih. Grafik juga dilengkapi legenda, label sumbu, dan satuan waktu.
+
+Di bawah grafik ada kartu **Analisis hasil pengukuran** yang dihitung otomatis dari data tabel:
+
+- **Perbandingan vs rumus**: jumlah perbandingan karakter dicocokkan dengan rumus teoretis (kolom *Teoretis* di tabel). Kasus terbaik memakai n − m + 1 dan kasus terburuk memakai (n − m + 1)·m. Data nyata tidak punya satu rumus, jadi diperiksa apakah nilainya berada di antara kedua batas itu.
+- **Pertumbuhan waktu**: kemiringan garis regresi log(waktu) terhadap log(n) untuk n ≥ 1.000 (atau n ≥ 100 jika titiknya kurang dari tiga), karena waktu pada n kecil didominasi biaya tetap seperti pemanggilan fungsi. Nilai sekitar 1 berarti linear dan sekitar 2 berarti kuadratik. Hasilnya dibandingkan dengan teori.
+- **Rekursif dibanding iteratif**: median rasio waktu rekursif terhadap iteratif.
+- **Hasil kedua metode**: apakah posisi yang ditemukan sama di semua ukuran input.
+
+Kartu ini juga menuliskan kesimpulan singkat yang bisa dijadikan bahan bab analisis di laporan. Baris dengan n < m ditandai `*` dan diberi catatan, karena pada ukuran itu tidak ada posisi yang bisa diperiksa: waktu yang tercatat hanya biaya memanggil fungsi.
 
 ---
 
@@ -465,8 +474,8 @@ Kesalahan yang sering terjadi:
 | Implementasi iteratif | 25% | 6.1 |
 | Implementasi rekursif | 25% | 6.2 |
 | Variasi ukuran input | 15% | 11.1 dan 11.2 |
-| Grafik running time | 10% | 10 (tab Analisis Running Time) |
-| Analisis perbandingan | 15% | 6.3 dan hasil benchmark |
+| Grafik running time | 10% | 10 (tab Running Time) |
+| Analisis perbandingan | 15% | 6.3, kartu analisis otomatis (bagian 10), dan hasil benchmark |
 | Kualitas laporan/presentasi | 10% | 16 |
 
 ## 16. Kerangka Laporan
@@ -479,9 +488,9 @@ Kesalahan yang sering terjadi:
 6. Analisis perbandingan
 7. Referensi
 
-## 17. Belum Final
+## 17. Yang Masih Perlu Dicek
 
-- Deadline, templat laporan, dan jumlah anggota kelompok (cek LMS).
-- NIM Edelweis yang ditandai "cek" (hanya 10 digit).
+- NIM Edelweis: README memakai 103012500376, sedangkan LMS menampilkan 1012500376. Pastikan mana yang benar.
+- Deadline dan templat laporan (cek LMS).
 - Kredit dataset (tim GetLoc) dicantumkan di referensi laporan.
-- Angka benchmark final dari perangkat kelompok.
+- Angka benchmark final diambil dari perangkat kelompok dengan `go run ./cmd/benchmark` (hasil ke `results/benchmark.csv`).
