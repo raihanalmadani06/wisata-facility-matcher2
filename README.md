@@ -11,7 +11,7 @@ Aplikasi web untuk mendeteksi kemunculan nama fasilitas (misalnya "parkir" atau 
 | Domain | Pariwisata |
 | Dataset | [Indonesia Tourism Destination (Kaggle)](https://www.kaggle.com/datasets/aprabowo/indonesia-tourism-destination) |
 
-> Dokumen ini berisi desain dan cara kerja aplikasi. Lihat **bagian 14** untuk cara menjalankannya.
+> Dokumen ini berisi desain dan cara kerja aplikasi. Lihat **bagian 13** untuk cara menjalankannya.
 
 ## Anggota
 
@@ -421,19 +421,7 @@ n = 1, 10, 20, 50, 100, 200, 500, 1.000, 2.000, 5.000, 10.000
 
 ---
 
-## 13. Tahapan Pengerjaan
-
-- [x] Unduh dataset dan periksa kolom serta frekuensi kata fasilitas
-- [x] Implementasi iteratif dan rekursif beserta unit test
-- [x] Benchmark dan ekspor hasil ke CSV
-- [x] Backend HTTP
-- [x] Halaman web, tabel, dan grafik
-- [ ] Jalankan benchmark final di perangkat sendiri
-- [ ] Laporan dan presentasi
-
-Unit test sudah mencakup pola di awal, di tengah, di akhir, muncul lebih dari sekali, tumpang tindih, tidak ditemukan, `m = n`, `m > n`, pola kosong, huruf non-ASCII, contoh bagian 7, rumus jumlah perbandingan, 3.000 input acak, dan rekursi sedalam n = 20.000.
-
-## 14. Cara Menjalankan
+## 13. Cara Menjalankan
 
 **Persiapan (sekali saja):** pasang [Go](https://go.dev/dl/) versi 1.22 atau lebih baru, lalu cek dengan `go version`.
 
@@ -465,32 +453,13 @@ Kesalahan yang sering terjadi:
 
 **Untuk laporan:** angka benchmark tergantung perangkat. Jalankan `go run ./cmd/benchmark` di laptop sendiri dengan aplikasi lain ditutup, lalu catat versi Go, sistem operasi, dan prosesor yang tercetak di baris pertama.
 
+Unit test sudah mencakup pola di awal, di tengah, di akhir, muncul lebih dari sekali, tumpang tindih, tidak ditemukan, `m = n`, `m > n`, pola kosong, huruf non-ASCII, contoh bagian 7, rumus jumlah perbandingan, 3.000 input acak, dan rekursi sedalam n = 20.000.
+
 ---
 
-## 15. Kesesuaian dengan Rubrik
+## 14. Referensi
 
-| Komponen | Bobot | Bagian terkait |
-|---|---:|---|
-| Implementasi iteratif | 25% | 6.1 |
-| Implementasi rekursif | 25% | 6.2 |
-| Variasi ukuran input | 15% | 11.1 dan 11.2 |
-| Grafik running time | 10% | 10 (tab Running Time) |
-| Analisis perbandingan | 15% | 6.3, kartu analisis otomatis (bagian 10), dan hasil benchmark |
-| Kualitas laporan/presentasi | 10% | 16 |
-
-## 16. Kerangka Laporan
-
-1. Judul: *Deteksi Nama Fasilitas pada Deskripsi Destinasi Wisata Menggunakan Naive String Matching Iteratif dan Rekursif*
-2. Nama anggota
-3. Deskripsi studi kasus
-4. Deskripsi algoritma iteratif dan rekursif
-5. Grafik perbandingan running time
-6. Analisis perbandingan
-7. Referensi
-
-## 17. Yang Masih Perlu Dicek
-
-- NIM Edelweis: README memakai 103012500376, sedangkan LMS menampilkan 1012500376. Pastikan mana yang benar.
-- Deadline dan templat laporan (cek LMS).
-- Kredit dataset (tim GetLoc) dicantumkan di referensi laporan.
-- Angka benchmark final diambil dari perangkat kelompok dengan `go run ./cmd/benchmark` (hasil ke `results/benchmark.csv`).
+1. Levitin, A. (2012). *Introduction to the Design and Analysis of Algorithms* (3rd ed.). Pearson.
+2. Cormen, T. H., Leiserson, C. E., Rivest, R. L., & Stein, C. (2022). *Introduction to Algorithms* (4th ed.). MIT Press.
+3. Prabowo, A. *Indonesia Tourism Destination* [dataset]. Kaggle. https://www.kaggle.com/datasets/aprabowo/indonesia-tourism-destination (kredit: tim GetLoc).
+4. The Go Programming Language Documentation. https://go.dev/doc/
